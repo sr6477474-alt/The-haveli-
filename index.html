@@ -51,6 +51,7 @@ button{background:#171717;border:1px solid #6e1717;color:white;border-radius:10p
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const canvas=document.getElementById('game');
 const scene=new THREE.Scene();
@@ -212,6 +213,51 @@ function makePlayer(color){
 const player=makePlayer(0x315b49);
 scene.add(player);
 
+let playerMixer=null;
+let playerClips={};
+let currentPlayerAction=null;
+
+function playPlayerAnimation(name){
+  if(!playerMixer) return;
+  const clip=playerClips[name.toLowerCase()] || playerClips.idle;
+  if(!clip || currentPlayerAction===clip) return;
+  const next=playerMixer.clipAction(clip);
+  next.reset().fadeIn(.2).play();
+  if(currentPlayerAction){
+    playerMixer.existingAction(currentPlayerAction)?.fadeOut(.2);
+  }
+  currentPlayerAction=clip;
+}
+
+const characterLoader=new GLTFLoader();
+characterLoader.load(
+  'https://threejs.org/examples/models/gltf/Soldier.glb',
+  gltf=>{
+    const model=gltf.scene;
+    model.scale.setScalar(1.15);
+    model.rotation.y=Math.PI;
+    model.traverse(obj=>{
+      if(obj.isMesh){
+        obj.castShadow=true;
+        obj.receiveShadow=true;
+      }
+    });
+    player.add(model);
+    player.children[0].visible=false;
+    playerMixer=new THREE.AnimationMixer(model);
+    for(const clip of gltf.animations){
+      playerClips[clip.name.toLowerCase()]=clip;
+    }
+    playPlayerAnimation('Idle');
+    console.log('3D PLAYER LOADED',Object.keys(playerClips));
+  },
+  undefined,
+  error=>{
+    console.error('3D model loading failed',error);
+    document.getElementById('status').textContent='MODEL LOAD FAILED';
+  }
+);
+
 // Ghost model
 const ghost=new THREE.Group();
 const ghostMat=new THREE.MeshStandardMaterial({
@@ -320,6 +366,11 @@ function animate(t){
    (keys.a?-1:0)+(keys.d?1:0),
    (keys.w?-1:0)+(keys.s?1:0)
   );
+ }
+ if(playerMixer){
+  const moving=keys.w||keys.s||keys.a||keys.d;
+  playPlayerAnimation(moving?'Walk':'Idle');
+  playerMixer.update(dt);
  }
 
  // Ghost follows player
