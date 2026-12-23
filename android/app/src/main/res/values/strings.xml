@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">THE HAVELI</string>
+    <string name="title_activity_main">THE HAVELI</string>
+    <string name="package_name">com.siddu.thehaveli</string>
+    <string name="custom_url_scheme">com.siddu.thehaveli</string>
+</resources>
